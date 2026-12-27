@@ -1,0 +1,35 @@
+name: Publish site files to repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download bundled site
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o index.html "https://files.catbox.moe/2tyqit.html"
+          test -s index.html
+          wc -c index.html
+          grep -q "AREONCLIENT" index.html
+
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Publish AreonClient index.html"
+          git push
